@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="false">
+  <code><![CDATA[breed [cells cell]
+breed [toxins toxin]
+
+cells-own [ health ]
+toxins-own [ potency ]
+
+globals [ initial-cell-count ]
+
+to setup
+  clear-all
+  set-default-shape cells "circle"
+  set-default-shape toxins "bug"
+
+  create-cells num-cells [
+    setxy random-xcor random-ycor
+    set health 100
+    set size 1.4
+    set color green
+  ]
+
+  create-toxins num-toxins [
+    setxy random-xcor random-ycor
+    set heading random 360
+    set potency venom-potency
+    set size 0.9
+    set color red
+  ]
+
+  set initial-cell-count count cells
+  reset-ticks
+end
+
+to go
+  if not any? cells [ stop ]
+  if not any? toxins [ stop ]
+
+  move-toxins
+  attack-cells
+  degrade-toxins
+  update-cell-colors
+  remove-dead-cells
+  tick
+end
+
+to move-toxins
+  ask toxins [
+    rt random-float 60 - 30
+    fd 0.6
+  ]
+end
+
+to attack-cells
+  ask toxins [
+    let target one-of cells in-radius attack-range
+    if target != nobody [
+      ask target [
+        set health health - damage-rate
+      ]
+      set potency potency - 1
+      face target
+      fd 0.3
+    ]
+  ]
+end
+
+to degrade-toxins
+  ask toxins [
+    if potency <= 0 [ die ]
+  ]
+end
+
+to update-cell-colors
+  ask cells [
+    set color scale-color green health 0 100
+    set size 0.6 + (health / 100) * 0.8
+  ]
+end
+
+to remove-dead-cells
+  ask cells with [ health <= 0 ] [ die ]
+end
+
+to-report average-health
+  if not any? cells [ report 0 ]
+  report mean [ health ] of cells
+end]]></code>
+  <widgets>
+    <view x="210" wrappingAllowedX="true" y="10" frameRate="30.0" minPycor="-16" height="455" showTickCounter="true" patchSize="13.0" fontSize="10" wrappingAllowedY="true" width="435" tickCounterLabel="ticks" maxPycor="16" updateMode="0" maxPxcor="16" minPxcor="-16"></view>
+    <button x="14" y="10" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="76">setup</button>
+    <button x="100" y="10" height="40" disableUntilTicks="false" forever="true" kind="Observer" width="76">go</button>
+    <slider x="14" step="1" y="57" max="200" width="185" display="num-cells" height="50" min="1" direction="Horizontal" default="88.0" variable="num-cells"></slider>
+    <slider x="14" step="1" y="114" max="100" width="185" display="num-toxins" height="50" min="1" direction="Horizontal" default="75.0" variable="num-toxins"></slider>
+    <slider x="14" step="1" y="171" max="20" width="185" display="damage-rate" height="50" min="1" direction="Horizontal" default="17.0" variable="damage-rate"></slider>
+    <slider x="14" step="0.1" y="228" max="3" width="185" display="attack-range" height="50" min="0.1" direction="Horizontal" default="1.0" variable="attack-range"></slider>
+    <slider x="14" step="1" y="285" max="50" width="185" display="venom-potency" height="50" min="1" direction="Horizontal" default="10.0" variable="venom-potency"></slider>
+    <monitor x="14" precision="1" y="342" height="60" fontSize="11" width="150" display="cells alive">count cells</monitor>
+    <monitor x="170" precision="1" y="342" height="60" fontSize="11" width="150" display="average health">average-health</monitor>
+  </widgets>
+  <info>## WHAT IS IT?
+
+A simple model of cells being attacked by a cytotoxin venom. Green "cells" are stationary targets. Red "toxin" agents wander the world and damage any cell they come near.
+
+## HOW IT WORKS
+
+Each toxin has a limited POTENCY that depletes every time it damages a cell, so venom naturally "wears out." Cells lose HEALTH on each hit and fade from green toward red as they weaken, dying and disappearing at zero health.
+
+## HOW TO USE IT
+
+Set NUM-CELLS and NUM-TOXINS, then press SETUP followed by GO. DAMAGE-RATE controls how much health is lost per hit, ATTACK-RANGE controls how close a toxin must be to strike, and VENOM-POTENCY controls how many hits a single toxin unit can land before it degrades and dies.
+
+## THINGS TO TRY
+
+Raise VENOM-POTENCY and watch how much longer the toxins survive. Lower ATTACK-RANGE to make the toxins need to work harder to find cells.
+
+## EXTENDING THE MODEL
+
+Try adding cell regeneration when not under attack, or an "immune response" breed that hunts and destroys toxins.</info>
+  <turtleShapes>
+    <shape name="default" rotatable="true" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="150" y="5"></point>
+        <point x="40" y="250"></point>
+        <point x="150" y="205"></point>
+        <point x="260" y="250"></point>
+      </polygon>
+    </shape>
+    <shape name="bug" rotatable="true" editableColorIndex="0">
+      <circle x="96" y="182" marked="true" color="-1920102913" diameter="108" filled="true"></circle>
+      <circle x="110" y="127" marked="true" color="-1920102913" diameter="80" filled="true"></circle>
+      <circle x="110" y="75" marked="true" color="-1920102913" diameter="80" filled="true"></circle>
+      <line endX="80" startY="100" marked="true" color="-1920102913" endY="30" startX="150"></line>
+      <line endX="220" startY="100" marked="true" color="-1920102913" endY="30" startX="150"></line>
+    </shape>
+    <shape name="circle" rotatable="false" editableColorIndex="0">
+      <circle x="0" y="0" marked="true" color="-1920102913" diameter="300" filled="true"></circle>
+    </shape>
+  </turtleShapes>
+  <linkShapes>
+    <shape name="default" curviness="0.0">
+      <lines>
+        <line x="-0.2" visible="false">
+          <dash value="0.0"></dash>
+          <dash value="1.0"></dash>
+        </line>
+        <line x="0.0" visible="true">
+          <dash value="1.0"></dash>
+          <dash value="0.0"></dash>
+        </line>
+        <line x="0.2" visible="false">
+          <dash value="0.0"></dash>
+          <dash value="1.0"></dash>
+        </line>
+      </lines>
+      <indicator>
+        <shape name="link direction" rotatable="true" editableColorIndex="0">
+          <line endX="90" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+          <line endX="210" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+        </shape>
+      </indicator>
+    </shape>
+  </linkShapes>
+  <previewCommands>setup repeat 75 [ go ]</previewCommands>
+</model>
