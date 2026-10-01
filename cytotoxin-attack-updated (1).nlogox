@@ -1,0 +1,269 @@
+<?xml version="1.0" encoding="utf-8"?>
+<model version="NetLogo 7.0.4" snapToGrid="false">
+  <code><![CDATA[; This defines the two agents.
+; There are two agent species in here, cells, and toxins
+breed [cells cell]
+breed [toxins toxin]
+
+; This defines custom variables specific to each breed. Cells are
+; associated by health and age (these are tracked variables associated)
+; with each cell. Toxins are associated by their potency, where this
+; is being tracked by each toxin.
+cells-own [ health age total-age ] 
+toxins-own [ potency ]
+
+; This declares a global variable within the entire model itself, and thus
+; here we store ths starting cell count
+globals [ initial-cell-count ]
+
+; This setup procedure, which starts the simulation enviornment
+; All previous agents, colors, variables and ticks are resets or set back to normal
+; and we are at a blank canvas essentially.
+
+; Then we set the shape of each agent here. Cells are set to circle shapes,
+; toxins are being set to bug shapes.
+to setup
+  clear-all
+  set-default-shape cells "circle"
+  set-default-shape toxins "bug"
+
+; This sets or creates a specific numvber of cells,  that are
+  ; defined by specific slides or inputs that we set (otherwise known
+  ; as num-cells) (How many cells do we start with)?
+  
+; Each cell that is created is set to a random X and Y coordinate within the
+  ; word boundaries. Then, this follows by other variables that we have set,
+  ; with variables like health set to 100%, age set to 0, the size of each cell
+  ; being 1.4, and cells being green.
+  create-cells num-cells [
+    setxy random-xcor random-ycor
+    set health 100
+    set age 0
+    set total-age 0
+    set size 1.4
+    set color green
+  ]
+
+ ; Each toxin that is created now is also being spawned or created at a random
+  ; X or Y coordinate, similar to cells. Now, the direction that they go is set
+  ; randomly between 0 to 360 degrees (circle). Additionally, a set venom potency
+  ; is set (again through a slide taht we are able to control, via venom-potency),
+  ; while the size of each toxin is set to 0.9, and is a color red.
+  create-toxins num-toxins [
+    setxy random-xcor random-ycor
+    set heading random 360
+    set potency max-toxin-attacks
+    set size 0.9
+    set color red
+  ]
+
+ ; This records and holds account the total number of cells, based on the previous
+  ; initial-cell-count variable that was created earlier. The reset feature sets
+  ; the tick to 0, so the time is being reset in the setup procedure here.
+  ; the setup procedure ends here
+  set initial-cell-count count cells
+  reset-ticks
+end
+
+; This is what leads to the loop that continues and feeds into itself when you hit
+; the 'Go' button is clicked upon in the simulation.
+; The simulation would stop if either all cells or all toxins die off
+
+; There are 9 actions in which take place per each loop of the 'Go' function essentially
+; (all of these actions are straight forward im not defining these)
+; After everything is compelted, one tick is completed (time advances), so the
+; simulation advances here
+to go
+  if not any? cells [ stop ]
+  if not any? toxins [ stop ]
+
+  move-toxins
+  attack-cells
+  degrade-toxins
+  update-cell-colors
+  remove-dead-cells
+  age-cells
+  replicate-cells
+  die-of-old-age
+  tick
+end
+
+; This is a loop of all of the living cells, 
+; through this is what increases the age property by one in this case
+to age-cells
+  ask cells [ 
+    set age age + 1
+    set total-age total-age + 1
+  ]
+end
+
+to die-of-old-age
+  ask cells with [ total-age >= max-age ] [ die ]
+end 
+
+; This is what filters through the alive cells, where the age is reached/gone past
+; a certain threshold by the variable replicate-cells
+; the hatch-cell commands is what creates 1 duplicate cell, and each duplicated or
+; hatched cell goes off a random angle (circle)
+; each of the hatched cells moved 0.5 units, then the age resets to normal
+to replicate-cells
+  ask cells with [ health >= 50 and age >= replication-time ] [ 
+    hatch-cells 1 [
+      rt random 360
+      fd 0.5
+      set age 0
+      set health 100
+    ]
+    ; parent age goes back to 0 so that replication can occur again
+    ; then cycle resets
+    set age 0
+  ] 
+end 
+
+
+; This is what makes toxins move around between slightly left or slightly right
+; and switch about every 0.6 units (in terms of the units on there)
+to move-toxins
+  ask toxins [
+    rt random-float 60 - 30
+    fd toxin-speed
+  ]
+end
+
+; This is what commands each toxin to check its surroundings and then attack a cell
+; if within such range in this case. If cells are being attacked, then the cell's health
+; is being reduced by the slider value damage.
+
+; This reduces the decreases the toxin potency by 1 according to the scale that is being
+; used here. And then also, the toxin faces the target cell before moving 0.3 closer to the
+; future victim (cell).
+to attack-cells
+  ask toxins [
+    let target one-of cells in-radius attack-range
+    if target != nobody [
+      ask target [
+        set health health - venom-potency 
+      ]
+      set potency potency - 1
+      face target
+      fd 0.3
+    ]
+  ]
+end
+to inject-venom
+  create-toxins inject-amount [
+    setxy random-xcor random-ycor
+    set heading random 360
+    set potency max-toxin-attacks
+    set size 0.9
+    set color red
+  ]
+end
+; If the toxin potency is 0 or less than 0, the toxin dies
+to degrade-toxins
+  ask toxins [
+    if potency <= 0 [ die ]
+  ]
+end
+
+; The shades of green shifts based on the health range (from 0 to 100),
+; and then the cell size shrinks or grows between 0.6 and 1.4 units.
+to update-cell-colors
+  ask cells [
+    set size 0.6 + (health / 100) * 0.8
+  ]
+end
+
+; This removes cell agents that health is 0 or below here
+to remove-dead-cells
+  ask cells with [ health <= 0 ] [ die ]
+end
+
+; This returns the calculated average health across all cells, and using it to plot the monitor graphs on there
+to-report average-health
+  if not any? cells [ report 0 ]
+  report mean [ health ] of cells
+end]]></code>
+  <widgets>
+    <view x="434" wrappingAllowedX="true" y="10" frameRate="30.0" minPycor="-16" height="678" showTickCounter="true" patchSize="20.42424242424243" fontSize="10" wrappingAllowedY="true" width="678" tickCounterLabel="ticks" maxPycor="16" updateMode="0" maxPxcor="16" minPxcor="-16"></view>
+    <button x="100" y="10" height="40" disableUntilTicks="false" forever="true" kind="Observer" width="76">go</button>
+    <slider x="14" step="1" y="57" max="200" width="185" display="num-cells" height="50" min="1" direction="Horizontal" default="99.0" variable="num-cells"></slider>
+    <slider x="14" step="1" y="114" max="100" width="185" display="num-toxins" height="50" min="1" direction="Horizontal" default="63.0" variable="num-toxins"></slider>
+    <slider x="14" step="0.1" y="228" max="3" width="185" display="attack-range" height="50" min="0.1" direction="Horizontal" default="1.0" variable="attack-range"></slider>
+    <monitor x="13" precision="1" y="470" height="60" fontSize="11" width="150" display="average health">average-health</monitor>
+    <monitor x="14" precision="1" y="401" height="60" fontSize="11" width="150" display="cells alive">count cells</monitor>
+    <slider x="206" step="1" y="57" max="100" width="150" display="max-age" height="50" min="0" direction="Horizontal" default="10.0" variable="max-age"></slider>
+    <slider x="14" step="1" y="171" max="20" width="185" display="venom-potency" height="50" min="1" direction="Horizontal" default="20.0" variable="venom-potency"></slider>
+    <slider x="15" step="1" y="285" max="30" width="185" display="replication-time" height="50" min="1" direction="Horizontal" default="2.0" variable="replication-time"></slider>
+    <slider x="127" step="1" y="342" max="100" width="150" display="inject-amount" height="50" min="0" direction="Horizontal" default="50.0" variable="inject-amount"></slider>
+    <button x="11" y="346" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="103" display="INJECT VENOM">inject-venom</button>
+    <monitor x="174" precision="0" y="401" height="60" fontSize="11" width="100" display="toxins alive">count toxins</monitor>
+    <button x="14" y="10" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="76">setup</button>
+    <slider x="203" step="0.1" y="169" max="3" width="150" display="toxin-speed" height="50" min="0.1" direction="Horizontal" default="1.4" variable="toxin-speed"></slider>
+    <slider x="206" step="1" y="113" max="50" width="158" display="max-toxin-attacks" height="50" min="1" direction="Horizontal" default="20.0" variable="max-toxin-attacks"></slider>
+  </widgets>
+  <info>## WHAT IS IT?
+
+A simple model of cells being attacked by a cytotoxin venom. Green "cells" are stationary targets. Red "toxin" agents wander the world and damage any cell they come near.
+
+## HOW IT WORKS
+
+Each toxin has a limited POTENCY that depletes every time it damages a cell, so venom naturally "wears out." Cells lose HEALTH on each hit and fade from green toward red as they weaken, dying and disappearing at zero health.
+
+## HOW TO USE IT
+
+Set NUM-CELLS and NUM-TOXINS, then press SETUP followed by GO. DAMAGE-RATE controls how much health is lost per hit, ATTACK-RANGE controls how close a toxin must be to strike, and VENOM-POTENCY controls how many hits a single toxin unit can land before it degrades and dies.
+
+## THINGS TO TRY
+
+Raise VENOM-POTENCY and watch how much longer the toxins survive. Lower ATTACK-RANGE to make the toxins need to work harder to find cells.
+
+## EXTENDING THE MODEL
+
+Try adding cell regeneration when not under attack, or an "immune response" breed that hunts and destroys toxins.</info>
+  <turtleShapes>
+    <shape name="default" rotatable="true" editableColorIndex="0">
+      <polygon color="-1920102913" filled="true" marked="true">
+        <point x="150" y="5"></point>
+        <point x="40" y="250"></point>
+        <point x="150" y="205"></point>
+        <point x="260" y="250"></point>
+      </polygon>
+    </shape>
+    <shape name="bug" rotatable="true" editableColorIndex="0">
+      <circle x="96" y="182" marked="true" color="-1920102913" diameter="108" filled="true"></circle>
+      <circle x="110" y="127" marked="true" color="-1920102913" diameter="80" filled="true"></circle>
+      <circle x="110" y="75" marked="true" color="-1920102913" diameter="80" filled="true"></circle>
+      <line endX="80" startY="100" marked="true" color="-1920102913" endY="30" startX="150"></line>
+      <line endX="220" startY="100" marked="true" color="-1920102913" endY="30" startX="150"></line>
+    </shape>
+    <shape name="circle" rotatable="false" editableColorIndex="0">
+      <circle x="0" y="0" marked="true" color="-1920102913" diameter="300" filled="true"></circle>
+    </shape>
+  </turtleShapes>
+  <linkShapes>
+    <shape name="default" curviness="0.0">
+      <lines>
+        <line x="-0.2" visible="false">
+          <dash value="0.0"></dash>
+          <dash value="1.0"></dash>
+        </line>
+        <line x="0.0" visible="true">
+          <dash value="1.0"></dash>
+          <dash value="0.0"></dash>
+        </line>
+        <line x="0.2" visible="false">
+          <dash value="0.0"></dash>
+          <dash value="1.0"></dash>
+        </line>
+      </lines>
+      <indicator>
+        <shape name="link direction" rotatable="true" editableColorIndex="0">
+          <line endX="90" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+          <line endX="210" startY="150" marked="true" color="-1920102913" endY="180" startX="150"></line>
+        </shape>
+      </indicator>
+    </shape>
+  </linkShapes>
+  <previewCommands>setup repeat 75 [ go ]</previewCommands>
+</model>
