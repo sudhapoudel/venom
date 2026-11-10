@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <model version="NetLogo 7.0.4" snapToGrid="false">
   <code><![CDATA[;; ---- INTRODUCTION -- ;;
-;; I: The Three Agents
+;; I: The Agents
 breed [cells cell] ;; CELLS
 breed [toxins toxin] ;; TOXIN
 breed [antibodies antibody]  ;; ANTIBODIES
+breed [macrophages macrophage] ;; MACROPHAGE
 
 ; ; II: DEPENDENT VARIABLE
 cells-own [ health age total-age] ;; CELLS ARE ASSOCIATED WITH HEALTH AGE (think of it like x y1 y2)
-toxins-own [ potency ] ;; TOXINS ARE ASSOCIATED BY POTENCY (think of it like x y)
+toxins-own [ potency labeled? ] ;; TOXINS ARE ASSOCIATED BY POTENCY (think of it like x y)
 antibodies-own [ab-age]
 
 ;; III: GLOBAL VARIABLES (APPLIES TO EVERYONE)
@@ -44,11 +45,21 @@ to setup
     setxy random-xcor random-ycor
     set heading random 360
     set potency max-toxin-attacks
+    set labeled? false
     set size 0.9
     set color red
   ]
 
-;; IV.IV: INITIALIZING THE MODEL
+;; IV.IV: MACROPHAGES
+  create-macrophages num-macrophages [
+    setxy random-xcor random-ycor
+    set heading random 360
+    set shape "cow"
+    set size 4
+    set color orange
+  ]
+  
+;; IV.V: INITIALIZING THE MODEL
   set initial-cell-count count cells ; ASSIGNS A VALUE TO THE INITIAL CELL COUNT
   reset-ticks ;; CLOCK RESETS TO 0
 end
@@ -99,8 +110,10 @@ to go
   die-of-old-age
   produce-antibodies
   move-antibodies
-  attack-toxins
-  degrade-antibodies     ;; NEW
+  attach-antibodies      ;; replaces attack-toxins
+  move-macrophages       ;; NEW
+  macrophage-attack      ;; NEW
+  degrade-antibodies
   tick
 end
 ; This is a loop of all of the living cells, 
@@ -137,26 +150,26 @@ to replicate-cells
   ] 
   ]
 end 
+
 to move-antibodies
   ask antibodies [
-    let target min-one-of toxins [ distance myself ]
-    ifelse target != nobody [
-      face target
-      fd antibody-speed
-    ] [ 
-      rt random-float 60 - 30
-      fd antibody-speed
-    ]
-  ] 
-end 
-to attack-toxins
+  rt random-float 60 - 30
+    fd antibody-speed
+  ]
+end
+
+to attach-antibodies
   ask antibodies [
-    let target one-of toxins in-radius antibody-range
+    let target one-of toxins in-radius antibody-range with [ not labeled? ]
     if target != nobody [
-      ask target [die] 
+      ask target [
+        set labeled? true
+        set color yellow      ;; labeled toxins turn yellow
+      ]
+      die                     ;; antibody is used up once attached
     ]
   ]
-end 
+end
 
 ; This is what makes toxins move around between slightly left or slightly right
 ; and switch about every 0.6 units (in terms of the units on there)
@@ -192,13 +205,38 @@ to inject-venom
     setxy random-xcor random-ycor
     set heading random 360
     set potency max-toxin-attacks
+    set labeled? false
     set size 0.9
     set color red
   ]
 end
+
+to move-macrophages
+  ask macrophages [
+    let target min-one-of (toxins with [ labeled? ]) [ distance myself ]
+    ifelse target != nobody [
+      face target
+      fd macrophage-speed
+    ] [
+      rt random-float 60 - 30
+      fd macrophage-speed
+    ]
+  ]
+end
+
+to macrophage-attack
+  ask macrophages [
+    let target one-of (toxins with [ labeled? ]) in-radius macrophage-range
+    if target != nobody [
+      ask target [ die ]
+    ]
+  ]
+end
+
 ; If the toxin potency is 0 or less than 0, the toxin dies
 to degrade-toxins
   ask toxins [
+    set potency potency - toxin-decay-rate
     if potency <= 0 [ die ]
   ]
 end
@@ -222,37 +260,41 @@ to-report average-health
   report mean [ health ] of cells
 end]]></code>
   <widgets>
-    <view x="935" wrappingAllowedX="true" y="13" frameRate="30.0" minPycor="-16" height="678" showTickCounter="true" patchSize="20.42424242424243" fontSize="10" wrappingAllowedY="true" width="678" tickCounterLabel="ticks" maxPycor="16" updateMode="0" maxPxcor="16" minPxcor="-16"></view>
+    <view x="1043" wrappingAllowedX="true" y="15" frameRate="30.0" minPycor="-16" height="767" showTickCounter="true" patchSize="18.455" fontSize="10" wrappingAllowedY="true" width="767" tickCounterLabel="ticks" maxPycor="16" updateMode="0" maxPxcor="16" minPxcor="-16"></view>
     <button x="100" y="10" height="40" disableUntilTicks="false" forever="true" kind="Observer" width="76">go</button>
     <button x="7" y="10" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="76">setup</button>
     <slider x="7" step="1" y="100" max="200" width="185" display="num-cells" height="50" min="1" direction="Horizontal" default="99.0" variable="num-cells"></slider>
     <note x="10" y="61" backgroundDark="0" fontSize="12" width="150" markdown="false" height="28" textColorDark="-16777216" textColorLight="-16777216" backgroundLight="-1386455972">CELL CONTROL</note>
     <slider x="200" step="1" y="100" max="2000" width="192" display="max-cell-count" height="50" min="0" direction="Horizontal" default="610.0" variable="max-cell-count"></slider>
-    <slider x="397" step="1" y="99" max="100" width="150" display="max-age" height="50" min="0" direction="Horizontal" default="10.0" variable="max-age"></slider>
-    <slider x="552" step="1" y="98" max="30" width="185" display="replication-time" height="50" min="1" direction="Horizontal" default="21.0" variable="replication-time"></slider>
+    <slider x="397" step="1" y="99" max="100" width="150" display="max-age" height="50" min="0" direction="Horizontal" default="100.0" variable="max-age"></slider>
+    <slider x="552" step="1" y="98" max="30" width="185" display="replication-time" height="50" min="1" direction="Horizontal" default="2.0" variable="replication-time"></slider>
     <note x="12" y="156" backgroundDark="0" fontSize="12" width="150" markdown="false" height="28" textColorDark="-16777216" textColorLight="-16777216" backgroundLight="-1386455972">TOXIN CONTROL</note>
-    <slider x="12" step="1" y="193" max="100" width="185" display="num-toxins" height="50" min="1" direction="Horizontal" default="63.0" variable="num-toxins"></slider>
+    <slider x="12" step="1" y="193" max="100" width="185" display="num-toxins" height="50" min="1" direction="Horizontal" default="77.0" variable="num-toxins"></slider>
     <slider x="203" step="1" y="194" max="50" width="158" display="max-toxin-attacks" height="50" min="1" direction="Horizontal" default="20.0" variable="max-toxin-attacks"></slider>
     <slider x="367" step="0.1" y="193" max="3" width="150" display="toxin-speed" height="50" min="0.1" direction="Horizontal" default="1.4" variable="toxin-speed"></slider>
     <slider x="13" step="1" y="248" max="100" width="185" display="venom-potency" height="50" min="1" direction="Horizontal" default="48.0" variable="venom-potency"></slider>
     <slider x="204" step="1" y="248" max="100" width="172" display="inject-venom-amount" height="50" min="0" direction="Horizontal" default="50.0" variable="inject-venom-amount"></slider>
     <button x="381" y="254" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="103" display="INJECT VENOM">inject-venom</button>
-    <slider x="13" step="1" y="346" max="100" width="237" display="num-antibodies" height="50" min="0" direction="Horizontal" default="10.0" variable="num-antibodies"></slider>
-    <slider x="13" step="1" y="404" max="100" width="190" display="inject-antivenom-amount" height="50" min="0" direction="Horizontal" default="50.0" variable="inject-antivenom-amount"></slider>
+    <slider x="13" step="1" y="346" max="100" width="237" display="num-antibodies" height="50" min="0" direction="Horizontal" default="54.0" variable="num-antibodies"></slider>
     <slider x="510" step="0.1" y="343" max="3" width="250" display="antibody-range" height="50" min="0.1" direction="Horizontal" default="1.3" variable="antibody-range"></slider>
     <slider x="255" step="0.1" y="344" max="3" width="250" display="antibody-speed" height="50" min="0.1" direction="Horizontal" default="1.0" variable="antibody-speed"></slider>
     <note x="14" y="312" backgroundDark="0" fontSize="12" width="251" markdown="false" height="23" textColorDark="-16777216" textColorLight="-16777216" backgroundLight="-1386455972"><![CDATA[ANTIBODY & ANTIVENOM CONTROL]]></note>
     <slider x="525" step="0.1" y="193" max="3" width="185" display="attack-range" height="50" min="0.1" direction="Horizontal" default="1.0" variable="attack-range"></slider>
-    <note x="11" y="465" backgroundDark="0" fontSize="12" width="150" markdown="false" height="28" textColorDark="-16777216" textColorLight="-16777216" backgroundLight="-1386455972">GRAPHS AND VALUES</note>
-    <plot x="16" autoPlotX="true" yMax="10.0" autoPlotY="true" yAxis="Health %" y="499" xMin="0.0" height="175" legend="true" xMax="10.0" yMin="0.0" width="230" xAxis="Time" display="Average Cell Health Plot">
-      <setup></setup>
-      <update></update>
-      <pen interval="1.0" mode="0" display="Cell-Health" color="-10899396" legend="true">
-        <setup></setup>
-        <update>plot average-health </update>
-      </pen>
-    </plot>
-    <plot x="254" autoPlotX="true" yMax="10.0" autoPlotY="true" yAxis="#" y="496" xMin="0.0" height="175" legend="false" xMax="10.0" yMin="0.0" width="230" xAxis="Time" display="Population Size">
+    <slider x="13" step="1" y="404" max="100" width="190" display="inject-antivenom-amount" height="50" min="0" direction="Horizontal" default="50.0" variable="inject-antivenom-amount"></slider>
+    <slider x="716" step="0.1" y="191" max="3" width="218" display="toxin-decay-rate" height="50" min="0" direction="Horizontal" default="1.0" variable="toxin-decay-rate"></slider>
+    <slider x="774" step="1" y="339" max="100" width="250" display="antibody-degradation" height="50" min="0" direction="Horizontal" default="8.0" variable="antibody-degradation"></slider>
+    <slider x="212" step="0.5" y="403" max="1" width="250" display="antibody-production-rate" height="50" min="0" direction="Horizontal" default="0.0" variable="antibody-production-rate"></slider>
+    <slider x="472" step="0.1" y="403" max="10" width="250" display="max-antibody" height="50" min="0" direction="Horizontal" default="2.0" variable="max-antibody"></slider>
+    <button x="735" y="407" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="121" display="Inject Anti-Venom "></button>
+    <note x="15" y="473" backgroundDark="-11908534" fontSize="12" width="188" markdown="false" height="32" textColorDark="-1" textColorLight="-16777216" backgroundLight="-11711155">MACROPHAGES</note>
+    <slider x="17" step="1" y="514" max="50" width="250" display="num-macrophages" height="50" min="0" direction="Horizontal" default="11.0" variable="num-macrophages"></slider>
+    <slider x="278" step="0.1" y="515" max="2" width="250" display="macrophage-speed" height="50" min="0" direction="Horizontal" default="1.0" variable="macrophage-speed"></slider>
+    <slider x="534" step="0.1" y="517" max="3" width="250" display="macrophage-range" height="50" min="0" direction="Horizontal" default="1.0" variable="macrophage-range"></slider>
+    <note x="14" y="579" backgroundDark="0" fontSize="12" width="150" markdown="false" height="29" textColorDark="-16777216" textColorLight="-16777216" backgroundLight="-1386455972">GRAPHS AND VALUES</note>
+    <monitor x="655" precision="0" y="608" height="60" fontSize="11" width="100" display="toxins alive">count toxins</monitor>
+    <monitor x="499" precision="1" y="672" height="60" fontSize="11" width="150" display="average health">average-health</monitor>
+    <monitor x="495" precision="1" y="607" height="60" fontSize="11" width="150" display="cells alive">count cells</monitor>
+    <plot x="257" autoPlotX="true" yMax="10.0" autoPlotY="true" yAxis="#" y="610" xMin="0.0" height="175" legend="false" xMax="10.0" yMin="0.0" width="230" xAxis="Time" display="Population Size">
       <setup></setup>
       <update></update>
       <pen interval="1.0" mode="0" display="Cells" color="-11085214" legend="true">
@@ -268,13 +310,14 @@ end]]></code>
         <update>plot count antibodies</update>
       </pen>
     </plot>
-    <monitor x="492" precision="1" y="493" height="60" fontSize="11" width="150" display="cells alive">count cells</monitor>
-    <monitor x="496" precision="1" y="557" height="60" fontSize="11" width="150" display="average health">average-health</monitor>
-    <button x="209" y="408" height="40" disableUntilTicks="false" forever="false" kind="Observer" width="121" display="Inject Anti-Venom "></button>
-    <monitor x="653" precision="0" y="494" height="60" fontSize="11" width="100" display="toxins alive">count toxins</monitor>
-    <slider x="335" step="0.5" y="400" max="1" width="250" display="antibody-production-rate" height="50" min="0" direction="Horizontal" default="0.0" variable="antibody-production-rate"></slider>
-    <slider x="594" step="0.1" y="400" max="10" width="250" display="max-antibody" height="50" min="0" direction="Horizontal" default="2.0" variable="max-antibody"></slider>
-    <slider x="522" step="1" y="281" max="100" width="250" display="antibody-degradation" height="50" min="0" direction="Horizontal" default="1.0" variable="antibody-degradation"></slider>
+    <plot x="19" autoPlotX="true" yMax="10.0" autoPlotY="true" yAxis="Health %" y="613" xMin="0.0" height="175" legend="true" xMax="10.0" yMin="0.0" width="230" xAxis="Time" display="Average Cell Health Plot">
+      <setup></setup>
+      <update></update>
+      <pen interval="1.0" mode="0" display="Cell-Health" color="-10899396" legend="true">
+        <setup></setup>
+        <update>plot average-health </update>
+      </pen>
+    </plot>
   </widgets>
   <info>## WHAT IS IT?
 
