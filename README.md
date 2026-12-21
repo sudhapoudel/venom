@@ -80,7 +80,17 @@ The exported data provides quantitative measurements of how different variables 
 
 Use the `profile` command to measure the execution time of individual procedures.
 
-## VII. Model Limitations ⚠️
+## 🤖 VII. AI-Assisted Development
+
+AI tools, including **Claude** and **ChatGPT**, were used throughout the development process to support:
+- NetLogo code development and refinement.
+- Debugging and troubleshooting simulation behaviors.
+- Exploring agent interactions and biological mechanisms.
+- Improving code organization and documentation.
+
+AI tools served as development resources to support the implementation and refinement of the simulation.
+
+## VIII. Model Limitations ⚠️
 
 The simulation does not currently account for:
 - Neurotoxins
@@ -90,7 +100,7 @@ The simulation does not currently account for:
 
 Although these mechanisms are not included, the model maintains its primary focus on observing how cytotoxic venom affects tissue cells and the immune response, particularly the interactions between venom, antibodies, and macrophages.
 
-## VIII. References 📚
+## IX. References 📚
 
 - [Repressilator 1D – NetLogo](https://www.netlogoweb.org/launch#https://www.netlogoweb.org/assets/modelslib/Sample%20Models/Biology/Repressilator%201D.nlogox)
 - [Bacterial Infection – NetLogo](https://www.netlogoweb.org/launch#https://www.netlogoweb.org/assets/modelslib/Sample%20Models/Biology/Evolution/Bacterial%20Infection.nlogox)
