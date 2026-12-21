@@ -106,6 +106,13 @@ Although these mechanisms are not included, the model maintains its primary focu
 - [Bacterial Infection – NetLogo](https://www.netlogoweb.org/launch#https://www.netlogoweb.org/assets/modelslib/Sample%20Models/Biology/Evolution/Bacterial%20Infection.nlogox)
 - [Cell Culture in NetLogo (arXiv:1808.09499)](https://arxiv.org/pdf/1808.09499)
 
+
+## 🎥 Simulation Demo
+
+Watch the video demonstration to see the simulation in action, including venom injection, antibody tagging, macrophage activity, and changes in tissue cell health.
+▶️ **[placeholder link here]**
+
+
 ---
 
 ## 👥 Authors
